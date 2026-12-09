@@ -7,9 +7,9 @@ function setupPlanner(catalog, byId, statText, esc) {
   const effects=new Map(nodes.map(r=>[r.id,[r.englishEffects||'',...(!r.id.endsWith('_center')&&r.description?[r.description]:[]),...Object.entries(r.data.passive_effects||{}).map(([k,v])=>statText(k,v).join(': ')),...(r.data.grants_skill_id?[t('Grants')+' '+(byId.get(r.data.grants_skill_id)?.name||r.data.grants_skill_id),byId.get(r.data.grants_skill_id)?.description||'']:[])].filter(Boolean).join(' / ')]));
   let origin='warrior_center', selected=origin, allocated=new Set([origin]), history=[], zoom=.8, pan={x:0,y:0}, drag=null, searchCursor=-1;
   let pendingShareHash='',opening=false,imageFrame=0,viewWidth=0,viewHeight=0,dpr=1,atlas=null,atlasPromise=null,artwork=null,detailPromise=null,pendingView=null;
-  const ART='engine/idle-game-engine/assets/talent_tree/', WEB_ART='assets/';
+  const ART='engine/idle-game-engine/assets/talent_tree/summons/', WEB_ART='assets/';
   const pointers=new Map();let pinch=null,popupOpen=false,pressed=null;
-  const COORDINATE_SHA='1e5f1b1ef88079904fe6baa8f7473ff532663101b95f217c381912f38058707b';
+  const COORDINATE_SHA='8700b9ad2b5578dcf075b25c5879a1cf7266bfa61b52e1f47911dcf70ee2839b';
   const atlasVersion='?v='+COORDINATE_SHA;
   const ownedFetches=new Set(),events=new AbortController(),ignoredPointers=new Set();
   let active=false,disposed=false,activation=0,coordinatesPromise=null,previewPromise=null,viewIntent={kind:'fit',pending:true};

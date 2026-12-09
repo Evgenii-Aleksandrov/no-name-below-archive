@@ -7,6 +7,8 @@ const title=text=>t(String(text).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUppe
 // Translate fixed text in generated markup at its render boundary, never observe the live DOM.
 const html=(markup,...values)=>String(Array.isArray(markup)?markup.reduce((out,part,i)=>out+part+(i<values.length?values[i]:''),''):markup).replace(/>([^<>]+)</g,(match,source)=>{const core=source.trim(),translated=t(core);return core&&translated!==core?'>'+source.replace(core,esc(translated))+'<':match;}).replace(/(placeholder|aria-label|data-label)="([^"]+)"/g,(match,key,value)=>t(value)===value?match:`${key}="${esc(t(value))}"`);
 const roman=['','I','II','III','IV','V','VI','VII','VIII'];
+// Catalogue kickers are authored in capitals; margin notes read as handwriting, so only numerals stay capitals.
+const note=text=>{text=String(text??'');if(text!==text.toUpperCase())return text;const lower=text.toLowerCase().replace(/(^|[\s/·(])(i{1,3}|iv|vi{0,3}|ix|x)(?=$|[\s/·),.])/g,(m,a,b)=>a+b.toUpperCase());return lower.charAt(0).toUpperCase()+lower.slice(1);};
 const categories={items:['Equipment & items','THE ARMORY'],uniques:['Unique items','THE ARMORY'],orbs:['Currency & orbs','THE CRAFT'],affixes:['Affixes','PREFIXES & SUFFIXES'],skills:['Skills','THE ARTS OF COMBAT'],subclasses:['Subclasses','CHOOSE YOUR PATH'],classes:['Classes','FOUR BEGINNINGS'],talents:['Talents','THE TALENT TREE'],enemies:['Enemies','THE BESTIARY'],dungeons:['Dungeons','THE DESCENT'],enemy_skills:['Enemy abilities','KNOW YOUR ENEMY'],pools:['Affix pools','ITEM CONNECTIONS']};
 const chapters={crafting:['Crafting','THE WORK OF CURRENCY'],mechanics:['Mechanics','UNDERSTAND THE DESCENT'],scars:['Atlas of Scars','ENDGAME'],search:['Search the archive','EVERY COLLECTION']};
 const mechanicsRules = [
@@ -124,7 +126,16 @@ const primary=r=>r?.art?.primary?.url||r?.image||'';
 const referenceLink=id=>{const r=byId.get(id);return r?html`<a href="#entry/${encodeURIComponent(id)}">${esc(r.name)}${r.tier?` <small>· T${r.tier}</small>`:''}</a>`:'';};
 function stats(r){if(r.category==='uniques')return {};const d=r.data,raw=d.specialization_bonuses||d.stat_bonuses||d.passive_effects||d.base_stats||Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('base_')));return Array.isArray(raw)?Object.fromEntries(raw.filter(s=>s?.type&&s.value!==undefined).map(s=>[s.type,s.value])):Object.fromEntries(Object.entries(raw).map(([k,v])=>v&&typeof v==='object'&&!Array.isArray(v)&&v.value!==undefined?[v.type||k,v.value]:[k,v]));}
 function modifierIsGlobal(key,item){const explicit=key.startsWith('global_');key=key.replace(/^global_/,'');const damage=/^(phys|magic|fire|frost|lightning|holy|dark|poison)_damage_(flat|min|max|pct)$/.test(key),defence={armor_flat:'base_armor',armor_pct:'base_armor',evasion_flat:'base_evasion',evasion_pct:'base_evasion',energy_shield_flat:'base_energy_shield',es_flat:'base_energy_shield',es_pct:'base_energy_shield'}[key];if(!damage&&!defence)return false;if(explicit)return true;if(!item)return false;if(item.item_type==='weapon')return !damage;return !defence||!['armor','helmet','gloves','boots','legs','belt','shield'].includes(item.item_type)||!item[defence];}
-function statText(key,value,item=null){const canonical=key.replace(/^global_/,''),display=catalog.stat_display[key]||catalog.stat_display[canonical];let label=t(display?.label||readableLabels[canonical]||labelOf(canonical.replace(/^base_/,'')));if(modifierIsGlobal(key,item))label=t('Global: {stat}',{stat:label});const suffix=t(['crit_chance_flat','crit_multiplier_flat'].includes(key)?' percentage points':display?.suffix||'');const format=x=>typeof x==='number'?`${displayNumber(x*(display?.scale||1))}${suffix}`:val(x);return [label,Array.isArray(value)?displayRange(value,format):format(value)];}
+function statText(key,value,item=null){
+  const canonical=key.replace(/^global_/,''),display=catalog.stat_display[key]||catalog.stat_display[canonical];
+  let label=t(display?.label||readableLabels[canonical]||labelOf(canonical.replace(/^base_/,'')));
+  if(modifierIsGlobal(key,item))label=t('Global: {stat}',{stat:label});
+  const fractionalResistance=/^(fire|frost|lightning|holy|dark|magic|poison)_resist$/.test(canonical);
+  const scale=display?.scale??(fractionalResistance?100:1);
+  const suffix=t(['crit_chance_flat','crit_multiplier_flat'].includes(key)?' percentage points':display?.suffix??(fractionalResistance?'%':''));
+  const format=x=>typeof x==='number'?`${displayNumber(x*scale)}${suffix}`:val(x);
+  return [label,Array.isArray(value)?displayRange(value,format):format(value)];
+}
 function facts(data,formattedStats=false,item=null){const rows=Object.entries(data||{}).filter(([,v])=>v!==undefined&&v!==null&&v!==''&&!(typeof v==='object'&&!Object.keys(v).length));return rows.length?html`<dl class="facts metric-grid">${rows.map(([k,v])=>{const [label,value]=formattedStats?statText(k,v,item):[labelOf(k),val(v)];return html`<div class="metric"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;}).join('')}</dl>`:'';}
 function bonusText(key,value){const [label,shown]=statText(key,value);return `${value>0?'+':''}${key==='block_chance_pct'?displayNumber(value)+t(' percentage points'):shown} ${label.toLowerCase()}`;}
 function playerDescription(r,detail=false){
@@ -147,6 +158,7 @@ function referenceCard(id){const r=byId.get(id);if(!r)return '';const d=r.data,m
   else metrics.push(...Object.entries(stats(r)).slice(0,2).map(([k,v])=>statText(k,v).join(' ')));
   return html`<a class="reference-card${primary(r)?'':' text-reference'}" href="#entry/${encodeURIComponent(id)}">${primary(r)?html`<img class="link-art" src="${rawEsc(primary(r))}" alt="" loading="lazy" decoding="async">`:''}<div class="link-copy"><small>${esc(ultimateLabel(r)||categories[r.category]?.[0]||'')}</small><h4>${esc(r.name)}</h4>${playerDescription(r)?html`<p>${esc(playerDescription(r))}</p>`:''}${metrics.length?html`<div class="link-metrics">${metrics.map(x=>html`<span>${esc(x)}</span>`).join('')}</div>`:''}</div></a>`;
 }
+const stratum=tier=>Number.isInteger(tier)&&tier>=1&&tier<=8?` style="--stratum:var(--t${tier})"`:'';
 function art(r){const image=primary(r);return image?html`<div class="card-art">${r.tier?html`<span class="tier-chip">${t('TIER')} ${roman[r.tier]||esc(r.tier)}</span>`:''}<img src="${rawEsc(image)}" alt="" loading="lazy" decoding="async"></div>`:'';}
 const logicalTime=ticks=>t('{seconds} s ({ticks} logical ticks)',{seconds:displayNumber(ticks*.5),ticks:displayNumber(ticks)});
 const damageTypeLabel=type=>type==='magic'?t('Arcane'):title(type);
@@ -239,7 +251,7 @@ function initOrb(route=activeRoute||location.hash.slice(1).split('?')[0]||'home'
 orbBreakpoint.addEventListener('change',()=>{if(catalog)initOrb();});
 window.addEventListener('pagehide',()=>window.NNBOrbMotion?.destroy());
 window.addEventListener('pageshow',e=>{if(e.persisted&&catalog)initOrb();});
-function card(r,gallery=false){const preview=Object.entries(stats(r)).filter(([,v])=>typeof v==='number'?v!==0:Array.isArray(v)?v.some(x=>x!==0):true).slice(0,2).map(([k,v])=>r.category==='subclasses'?bonusText(k,v):statText(k,v).join(' ')).join(' · '),ability=['skills','enemy_skills'].includes(r.category);return html`<a class="card" href="#entry/${encodeURIComponent(r.id)}" aria-label="${esc(r.name)}${r.tier?', '+t('Tier {tier}',{tier:displayNumber(r.tier)}):''}">${art(r)}<div class="card-body"><div class="card-meta">${esc([ultimateLabel(r),val(kind(r)),val(r.data.slot)].filter(Boolean).join(' / ')||categories[r.category][0])}${r.category==='enemies'&&r.tier?' · '+t('TIER')+' '+roman[r.tier]:''}</div><h3>${esc(r.name)}</h3>${gallery?'':`${playerDescription(r)?html`<p>${esc(playerDescription(r))}</p>`:''}${ability?html`<div class="stat-preview">${abilityPreview(r)}</div>`:preview?html`<div class="stat-preview">${esc(preview)}</div>`:''}`}</div></a>`;}
+function card(r,gallery=false){const preview=Object.entries(stats(r)).filter(([,v])=>typeof v==='number'?v!==0:Array.isArray(v)?v.some(x=>x!==0):true).slice(0,2).map(([k,v])=>r.category==='subclasses'?bonusText(k,v):statText(k,v).join(' ')).join(' · '),ability=['skills','enemy_skills'].includes(r.category);return html`<a class="card" href="#entry/${encodeURIComponent(r.id)}"${stratum(r.tier)} aria-label="${esc(r.name)}${r.tier?', '+t('Tier {tier}',{tier:displayNumber(r.tier)}):''}">${art(r)}<div class="card-body"><div class="card-meta">${esc([ultimateLabel(r),val(kind(r)),val(r.data.slot)].filter(Boolean).join(' / ')||categories[r.category][0])}${r.category==='enemies'&&r.tier?' · '+t('TIER')+' '+roman[r.tier]:''}</div><h3>${esc(r.name)}</h3>${gallery?'':`${playerDescription(r)?html`<p>${esc(playerDescription(r))}</p>`:''}${ability?html`<div class="stat-preview">${abilityPreview(r)}</div>`:preview?html`<div class="stat-preview">${esc(preview)}</div>`:''}`}</div></a>`;}
 function eligibleTypes(r){return [...new Set(r.links.filter(l=>l.relation==='Eligible equipment').map(l=>{const d=byId.get(l.id).data;return title(d.weapon_family||d.armor_class||d.item_type);} ))].sort();}
 function filtersForCategory(){$('skill-category-filter').hidden=current!=='skills';$('tier').closest('label').hidden=current==='uniques';const rows=catalog.records.filter(r=>r.category===current);$('tier').innerHTML=html('<option value="">All tiers</option>')+[...new Set(rows.map(r=>r.tier).filter(Boolean))].sort((a,b)=>a-b).map(tier=>html`<option value="${tier}">${t('Tier {tier}',{tier:roman[tier]||displayNumber(tier)})}</option>`).join('');$('kind').innerHTML=html('<option value="">All types</option>')+[...new Set(rows.map(kind).filter(Boolean))].sort().map(k=>html`<option value="${rawEsc(k)}">${esc(title(k))}</option>`).join('');}
 function renderCards(){
@@ -254,7 +266,7 @@ function renderCards(){
 function markCollection(key){$('collection-select').value=key;document.querySelectorAll('#categories a').forEach(a=>{const active=a.dataset.category===key;a.classList.toggle('active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});}
 function showCategory(category){
   if(!categories[category])category='items';if(category==='items'){showArmory();return;}const changed=category!==current;current=category;$('library').hidden=false;$('showcase').hidden=true;$('chapter').hidden=true;$('cards').hidden=false;$('collection-tools').hidden=false;markCollection(category);
-  $('section-title').textContent=categories[category][0];$('section-kicker').textContent=categories[category][1];$('section-description').textContent=descriptions[category]||'';const feature=catalog.records.find(r=>r.category===category&&primary(r));$('section-art').innerHTML=feature?html`<img src="${rawEsc(primary(feature))}" alt="" decoding="async">`:'';
+  $('section-title').textContent=categories[category][0];$('section-kicker').textContent=note(categories[category][1]);$('section-description').textContent=descriptions[category]||'';const feature=catalog.records.find(r=>r.category===category&&primary(r));$('section-art').innerHTML=feature?html`<img src="${rawEsc(primary(feature))}" alt="" decoding="async">`:'';
   document.title=`${categories[category][0]} — No Name Below`;if(changed){$('search').value='';filtersForCategory();limit=48;}renderCards();showBestiaryFeature(category);
 }
 const combatArt=r=>r?.art?.secondary?.find(a=>a.role==='combat_sheet'&&a.sprite);
@@ -282,7 +294,7 @@ function showBestiaryFeature(category){
   const choices=catalog.records.filter(r=>r.category==='dungeons'&&primary(r)).map(habitat=>({habitat,creature:byId.get(habitat.data.boss_id)})).filter(x=>combatArt(x.creature)&&x.creature.description&&x.creature.id!==lastFeaturedId);
   if(!choices.length){host.hidden=true;return;}
   const {creature,habitat}=choices[Math.floor(Math.random()*choices.length)];lastFeaturedId=creature.id;host.dataset.creature=creature.id;
-  host.innerHTML=html`<div class="bestiary-scene" aria-hidden="true" style="background-image:url('${rawEsc(primary(habitat))}')"></div><div class="bestiary-feature-copy"><p class="eyebrow">${t('FIELD NOTES')} / ${esc(habitat.name)}</p><h2 id="bestiary-feature-title">${esc(creature.name)}</h2><p class="feature-lore">${esc(creature.description)}</p><p class="feature-habitat">${t('Boss of')} <a href="#entry/${habitat.id}">${esc(habitat.name)}</a></p><div class="hero-actions"><a class="primary-link" href="#entry/${creature.id}">Study this creature <span aria-hidden="true">→</span></a><a class="text-link" href="#entry/${habitat.id}">Explore its habitat →</a></div></div>${combatSprite(creature,'bestiary-creature')}<span class="feature-mark" aria-hidden="true">THE BESTIARY</span>`;
+  host.innerHTML=html`<div class="bestiary-scene" aria-hidden="true" style="background-image:url('${rawEsc(primary(habitat))}')"></div><div class="bestiary-feature-copy"><p class="eyebrow">${esc(note(t('FIELD NOTES')))} / ${esc(habitat.name)}</p><h2 id="bestiary-feature-title">${esc(creature.name)}</h2><p class="feature-lore">${esc(creature.description)}</p><p class="feature-habitat">${t('Boss of')} <a href="#entry/${habitat.id}">${esc(habitat.name)}</a></p><div class="hero-actions"><a class="primary-link" href="#entry/${creature.id}">Study this creature <span aria-hidden="true">→</span></a><a class="text-link" href="#entry/${habitat.id}">Explore its habitat →</a></div></div>${combatSprite(creature,'bestiary-creature')}<span class="feature-mark" aria-hidden="true">THE BESTIARY</span>`;
 }
 
 // Live-site adaptation of the approved HyperFrames choreography: art first,
@@ -335,6 +347,20 @@ function enemyMechanics(data){
   for(const key of multipliers)if(typeof data[key]==='number')values[key]=`×${displayNumber(data[key])}`;
   return block('Special mechanics',facts(values));
 }
+// Summon values are rank-1 shares of the hero (content/summons.yaml); speed 1.0 is one attack per 5 s.
+function summonFacts(m){
+  const out={},share=(text,value,step)=>t(step?text+' (+{step} per rank)':text,{value:displayNumber(value),step:displayNumber(step)});
+  out.role=[title(m.kind),title(m.role),title(m.lifetime)].filter(Boolean).join(' · ');
+  if(m.damage_type)out.damage_type=m.damage_type==='inherit'?t('Same as the captured enemy'):damageTypeLabel(m.damage_type);
+  if(m.damage_pct)out.hit_damage=share('{value}% of yours',m.damage_pct,m.damage_pct_per_rank);
+  if(m.life_pct)out.life=share('{value}% of your Life and ES',m.life_pct,m.life_pct_per_rank);
+  if(m.speed)out.attacks=t('Every {seconds} s',{seconds:displayNumber(5/m.speed)});
+  if(m.pulse_s)out.pulse=t('Every {seconds} s',{seconds:displayNumber(m.pulse_s)});
+  if(m.weight)out.draws_enemy_blows=`${displayNumber(m.weight)}%`;
+  out.duration=m.duration_s?t('{seconds} s',{seconds:displayNumber(m.duration_s)}):t('Until the fight ends');
+  for(const key of ['on_hit','aura','applies_dot'])if(m[key]&&Object.keys(m[key]).length)out[key]=m[key];
+  return block('Summoned ally',facts(out));
+}
 function showEntry(id){
   const r=byId.get(id);if(!r){$('error').textContent=t(retiredSetIds.has(id)?'This legacy item-set entry has been retired. Browse equipment and compatible affixes in the current archive.':'This entry could not be found. Choose a collection to continue.');$('error').hidden=false;return;}
   const d=r.data,image=primary(r);const info=Object.fromEntries(['tier','tier_label','item_type','slot','rarity','armor_class','weapon_family','weapon_type','handedness','affix_type','affix_group','effect','damage_mult','is_ultimate','is_class_default','cooldown_seconds','resource_cost','resource_type','damage_type','attack_damage_type','targeting','max_level','cost','max_stack','max_affixes','max_prefixes','max_suffixes','xp_reward','size_class'].filter(k=>d[k]!==undefined).map(k=>[k,d[k]]));if(r.category==='affixes')info.eligible_equipment_types=eligibleTypes(r);if(r.category==='enemy_skills'){Object.keys(info).forEach(k=>delete info[k]);Object.assign(info,abilityFacts(d));}
@@ -353,14 +379,14 @@ function showEntry(id){
   const statValues=r.category==='subclasses'?{}:stats(r),resistances=Object.fromEntries(Object.entries(d.resistances||{}).map(([k,v])=>[k,`${displayNumber(v*100)}%`]));
   const sidebar=`${r.category==='enemies'&&combatArt(r)?enemyStage(r):image?html`<img class="detail-portrait" src="${rawEsc(image)}" alt="${esc(r.name)}">`:''}${block('At a glance',facts({...info,...(r.category==='enemies'?{}:statValues)},true))}${block('Resistances',facts(resistances))}${block('Requirements',facts(d.requirements,true))}${block('Implicit bonuses',facts(d.implicit_bonuses,true,d))}`;
   const bonuses=d.specialization_bonuses?html`<ul class="specialization-bonuses">${Object.entries(d.specialization_bonuses).map(([k,v])=>html`<li>${esc(bonusText(k,v))}</li>`).join('')}</ul>`:'';
-  $('detail-body').innerHTML=html`<div class="detail-topline"><a href="#${r.category}">${esc(categories[r.category][0])}</a><span>/</span>${esc(r.name)}</div><div class="detail-layout${sidebar?'':' text-only-detail'}">${sidebar?'<aside class="detail-sidebar">'+sidebar+'</aside>':''}<div class="detail-main"><div class="detail-top text-detail"><div><p class="eyebrow">${esc(categories[r.category][0])}${ultimateLabel(r)?' / '+esc(ultimateLabel(r)):''}${r.tier?' / '+t('TIER')+' '+roman[r.tier]:''}</p><h2 id="detail-title">${esc(r.name)}</h2>${description?`${lore?'<span class="flavor-label">Lore</span>':''}<p${lore?' class="flavor-text"':''}>${esc(description)}</p>`:''}${flavor&&flavor!==description?html`<span class="flavor-label">Flavor text</span><p class="flavor-text">${esc(flavor)}</p>`:''}${r.category==='talents'?html`<a class="primary-link" href="#planner?node=${r.id}">Inspect in Talent Atlas →</a>`:''}</div></div>${r.category==='enemies'?block('Combat properties',facts(statValues,true)):''}${d.class_passive?block(title(d.class_passive.id),html`<p>${esc(d.class_passive.description)}</p>`):''}${block('Specialization bonuses',bonuses)}${r.category==='skills'?skillProgression(r):d.level_scaling?block('Per rank',facts(d.level_scaling,true)):''}${r.progression?block('Along the descent',html`<p>${esc(t('Dungeon {ordinal} of {count}.',{ordinal:displayNumber(r.progression.ordinal),count:displayNumber(catalog.dungeon_sequence?.length||22)}))}</p><nav class="descent-links" aria-label="Dungeon sequence">${r.progression.previous_id?referenceCard(r.progression.previous_id):''}${r.progression.next_id?referenceCard(r.progression.next_id):''}</nav>`):''}${ability?block('Timing and damage','<p>Damage multipliers describe attack inputs; defenses affect final damage. Logical ticks last 0.5 seconds. Action-meter telegraphs depend on enemy speed.</p>'):''}${r.mechanics?block('Crafting operation',html`<p>${esc(r.mechanics.description)}</p>${r.mechanics.limitations?html`<p class="eligibility-note">${esc(r.mechanics.limitations)}</p>`:''}<a class="text-link" href="#crafting">Compare currency operations →</a>`):''}${links}</div></div>`;
+  $('detail-body').innerHTML=html`<div class="detail-topline"><a href="#${r.category}">${esc(categories[r.category][0])}</a><span>/</span>${esc(r.name)}</div><div class="detail-layout${sidebar?'':' text-only-detail'}">${sidebar?'<aside class="detail-sidebar">'+sidebar+'</aside>':''}<div class="detail-main"><div class="detail-top text-detail"><div><p class="eyebrow">${esc(categories[r.category][0])}${ultimateLabel(r)?' / '+esc(ultimateLabel(r)):''}${r.tier?' / '+esc(note(t('TIER')))+' '+roman[r.tier]:''}</p><h2 id="detail-title">${esc(r.name)}</h2>${description?`${lore?'<span class="flavor-label">Lore</span>':''}<p${lore?' class="flavor-text"':''}>${esc(description)}</p>`:''}${flavor&&flavor!==description?html`<span class="flavor-label">Flavor text</span><p class="flavor-text">${esc(flavor)}</p>`:''}${r.category==='talents'?html`<a class="primary-link" href="#planner?node=${r.id}">Inspect in Talent Atlas →</a>`:''}</div></div>${r.category==='enemies'?block('Combat properties',facts(statValues,true)):''}${d.class_passive?block(title(d.class_passive.id),html`<p>${esc(d.class_passive.description)}</p>`):''}${block('Specialization bonuses',bonuses)}${d.summon?summonFacts(d.summon):''}${r.category==='skills'?skillProgression(r):d.level_scaling?block('Per rank',facts(d.level_scaling,true)):''}${r.progression?block('Along the descent',html`<p>${esc(t('Dungeon {ordinal} of {count}.',{ordinal:displayNumber(r.progression.ordinal),count:displayNumber(catalog.dungeon_sequence?.length||22)}))}</p><nav class="descent-links" aria-label="Dungeon sequence">${r.progression.previous_id?referenceCard(r.progression.previous_id):''}${r.progression.next_id?referenceCard(r.progression.next_id):''}</nav>`):''}${ability?block('Timing and damage','<p>Damage multipliers describe attack inputs; defenses affect final damage. Logical ticks last 0.5 seconds. Action-meter telegraphs depend on enemy speed.</p>'):''}${r.mechanics?block('Crafting operation',html`<p>${esc(r.mechanics.description)}</p>${r.mechanics.limitations?html`<p class="eligibility-note">${esc(r.mechanics.limitations)}</p>`:''}<a class="text-link" href="#crafting">Compare currency operations →</a>`):''}${links}</div></div>`;
   $('detail-body').querySelectorAll('.link-filter').forEach(input=>input.oninput=()=>input.closest('section').querySelectorAll('.reference-list a').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(input.value.toLowerCase())));document.title=`${r.name} — No Name Below`;if(!$('detail').open){returnFocus=document.activeElement;$('detail').showModal();}$('detail').scrollTop=0;watchCombatSprites();
 }
-function chapterShell(key,description){current=key;$('library').hidden=false;$('showcase').hidden=true;$('planner').hidden=true;$('collection-tools').hidden=true;$('cards').hidden=true;$('more').hidden=true;$('chapter').hidden=false;$('section-title').textContent=chapters[key][0];$('section-kicker').textContent=chapters[key][1];$('section-description').textContent=t(description);$('section-art').innerHTML='';markCollection(key);document.title=`${chapters[key][0]} — No Name Below`;}
+function chapterShell(key,description){current=key;$('library').hidden=false;$('showcase').hidden=true;$('planner').hidden=true;$('collection-tools').hidden=true;$('cards').hidden=true;$('more').hidden=true;$('chapter').hidden=false;$('section-title').textContent=chapters[key][0];$('section-kicker').textContent=note(chapters[key][1]);$('section-description').textContent=t(description);$('section-art').innerHTML='';markCollection(key);document.title=`${chapters[key][0]} — No Name Below`;}
 function showCrafting(){
   chapterShell('crafting','Choose an orb to change your equipment or refund a talent. Outcomes depend on compatible modifiers.');
   $('section-art').innerHTML=['chaos_orb','divine_orb'].map(id=>html`<img src="${rawEsc(primary(byId.get(id)))}" alt="">`).join('');
-  $('chapter').innerHTML=html`<p class="guide-lead">Start with a base. Follow its compatible affixes. Choose the currency that changes what you need.</p><div class="craft-links"><a href="#items">Find equipment →</a><a href="#affixes">Inspect modifiers →</a><a href="#orbs">All currency →</a></div>${catalog.crafting.operations.map(op=>html`<section class="craft-action"><img src="${rawEsc(primary(byId.get(op.id)))}" alt="" loading="lazy"><div><p class="eyebrow">${op.target==='talent'?'TALENT REFUNDS':op.target_rarity?title(op.target_rarity)+' '+t('EQUIPMENT'):'EQUIPMENT'}</p><h3>${referenceLink(op.id)}</h3><p>${esc(op.description)}</p>${op.limitations?html`<p class="eligibility-note">${esc(op.limitations)}</p>`:''}</div></section>`).join('')}`;
+  $('chapter').innerHTML=html`<p class="guide-lead">Start with a base. Follow its compatible affixes. Choose the currency that changes what you need.</p><div class="craft-links"><a href="#items">Find equipment →</a><a href="#affixes">Inspect modifiers →</a><a href="#orbs">All currency →</a></div>${catalog.crafting.operations.map(op=>html`<section class="craft-action"><img src="${rawEsc(primary(byId.get(op.id)))}" alt="" loading="lazy"><div><p class="eyebrow">${esc(note(op.target==='talent'?t('TALENT REFUNDS'):op.target_rarity?title(op.target_rarity)+' '+t('EQUIPMENT'):t('EQUIPMENT')))}</p><h3>${referenceLink(op.id)}</h3><p>${esc(op.description)}</p>${op.limitations?html`<p class="eligibility-note">${esc(op.limitations)}</p>`:''}</div></section>`).join('')}`;
 }
 
 const mechanicsLink=id=>'#mechanics?topic='+encodeURIComponent(id);
@@ -414,11 +440,12 @@ function showSearch(hash){
   </div></a>`).join('')+rows.slice(0,100-guides.length).map(r=>html`<a class="search-result" href="#entry/${encodeURIComponent(r.id)}">${primary(r)?html`<img src="${rawEsc(primary(r))}" alt="" loading="lazy">`:''}<div><small>${esc(categories[r.category][0])}${ultimateLabel(r)?' / '+esc(ultimateLabel(r)):''}${r.tier?' · '+t('Tier {tier}',{tier:roman[r.tier]}):''}</small><h3>${esc(r.name)}</h3><p>${esc(r.description)}</p></div></a>`).join('');
   $('chapter').innerHTML=html`<p class="aside-note">${t('{count} matching entries',{count:displayNumber(total)})}${total>100?t(' · showing the first 100; refine your search for more'):''}</p><div class="search-results">${results||'<p class="empty"><strong>No entries found.</strong>Try a shorter name, a stat, or a collection from the menu.</p>'}</div>`;
 }
-function showArmory(){
-  const changed=current!=='items';current='items';$('home').hidden=true;$('library').hidden=false;$('showcase').hidden=false;
+function showArmory(hash=''){
+  const tier=new URLSearchParams(hash.split('?')[1]||'').get('tier');
+  const changed=current!=='items'||tier!==null;current='items';$('home').hidden=true;$('library').hidden=false;$('showcase').hidden=false;
   $('chapter').hidden=true;$('cards').hidden=true;$('collection-tools').hidden=false;$('more').hidden=true;$('bestiary-feature').hidden=true;
-  $('section-title').textContent=t('The Armory');$('section-kicker').textContent=categories.items[1];$('section-description').textContent=descriptions.items;$('section-art').innerHTML='';
-  if(changed){$('search').value='';filtersForCategory();}
+  $('section-title').textContent=t('The Armory');$('section-kicker').textContent=note(categories.items[1]);$('section-description').textContent=descriptions.items;$('section-art').innerHTML='';
+  if(changed){$('search').value='';filtersForCategory();if(tier&&[...$('tier').options].some(o=>o.value===tier))$('tier').value=tier;}
   $('section-description').insertAdjacentHTML('beforeend',html` <a class="text-link" href="#uniques">Unique items</a>`);
   markCollection('items');document.title=t('Armory')+' — No Name Below';renderGallery();
 }
@@ -446,7 +473,7 @@ function renderGallery(){
     if(activeRoute!=='items'){gallery.removeAttribute('aria-busy');return;}
     const {name,tier,items}=tiers[index++],label=items.find(r=>r.data.tier_label)?.data.tier_label||t('Tier {tier}',{tier:name});
     const cards=items.map(r=>{if(!renderGallery.cache.cards.has(r.id))renderGallery.cache.cards.set(r.id,card(r,true));return renderGallery.cache.cards.get(r.id);}).join('');
-    gallery.insertAdjacentHTML('beforeend',html`<section class="tier-section" id="gallery-tier-${tier}"><div class="tier-heading"><span class="roman">${name}</span><div><p class="eyebrow">${t('EQUIPMENT')} / ${t('TIER')} ${name}</p><h2>${esc(label)}</h2><p>${t('{count} pieces in this collection',{count:displayNumber(items.length)})}</p></div></div><div class="gallery-grid">${cards}</div></section>`);
+    gallery.insertAdjacentHTML('beforeend',html`<section class="tier-section" id="gallery-tier-${tier}"${stratum(tier)}><div class="tier-heading"><span class="roman">${name}</span><div><p class="eyebrow">${esc(note(t('EQUIPMENT')+' / '+t('TIER')+' '+name))}</p><h2>${esc(label)}</h2><p>${t('{count} pieces in this collection',{count:displayNumber(items.length)})}</p></div></div><div class="gallery-grid">${cards}</div></section>`);
     // Finite tier batches let the first equipment become usable before all
     // 566 cards are parsed; hidden routes never keep rebuilding the gallery.
     if(index<tiers.length)renderGallery.pending=requestAnimationFrame(appendTier);
@@ -465,11 +492,11 @@ function route(){
   // Retain the exact search/filter context and focused result when closing a detail.
   if(returning&&previous===activeRoute&&activeRoute!=='planner'){document.title=(activeRoute==='home'?t('THE DESCENT ARCHIVE'):activeRoute==='items'?t('Armory'):categories[activeRoute]?.[0]||chapters[activeRoute]?.[0]||t('THE DESCENT ARCHIVE'))+' — No Name Below';watchCombatSprites();return;}
   clearSceneMotion();window.libraryPlanner.deactivate();$('bestiary-feature').hidden=activeRoute!=='enemies';
-  document.querySelectorAll('.masthead nav a').forEach(a=>{const active=a.hash==='#'+activeRoute;a.classList.toggle('active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});$('main-nav').classList.remove('is-open');$('nav-toggle').setAttribute('aria-expanded','false');$('planner').hidden=activeRoute!=='planner';
+  document.querySelectorAll('.masthead nav a').forEach(a=>{const active=a.hash==='#'+activeRoute;a.classList.toggle('active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});setMenu(false);$('planner').hidden=activeRoute!=='planner';
   $('home').hidden=activeRoute!=='home';document.body.classList.toggle('at-home',activeRoute==='home');
   if(activeRoute==='home'){$('library').hidden=true;$('showcase').hidden=true;document.title=t('No Name Below — The Descent Archive');}
   else if(activeRoute==='planner'){$('library').hidden=true;$('showcase').hidden=true;document.title=t('Talent Atlas')+' — No Name Below';window.libraryPlanner.open(hash);}
-  else if(activeRoute==='items')showArmory();
+  else if(activeRoute==='items')showArmory(hash);
   else if(activeRoute==='search')showSearch(hash);
   else if(activeRoute==='crafting')showCrafting();
   else if(activeRoute==='mechanics')showMechanics(hash);
@@ -480,6 +507,107 @@ function route(){
   else if(!previous)enterScene();
   if(activeRoute==='mechanics'&&!scrollToMechanic(hash)&&previous===activeRoute)window.scrollTo({top:0,behavior:'instant'});
   watchCombatSprites();
+}
+// The home page is a guided way into the archive, built from the same catalogue.
+function renderHome(){
+  const records=category=>catalog.records.filter(r=>r.category===category);
+  document.querySelectorAll('.home-destinations [data-count]').forEach(n=>{const count=catalog.counts[n.dataset.count];if(count)n.textContent=t('{count} entries',{count:displayNumber(count)});});
+  const summons=records('skills').filter(r=>r.data.summon);
+  const news=[
+    ['A retinue at your side','{count} summon skills raise skeletons, spirits, totems, elementals and animal companions that fight next to you.',{count:displayNumber(summons.length)},summons.slice(0,4).map(r=>[`#entry/${encodeURIComponent(r.id)}`,r.name])],
+    ['Heroes in 3D','Your hero is now a living 3D model that carries the exact weapon you equip, from daggers to two-handed blades.',{},[['#items',t('Browse the Armory')]]],
+    ['A reworked Talent Atlas','Talent descriptions, values and connections follow the current game, including the new summon clusters.',{},[['#planner',t('Open the Talent Atlas')],['#talents',t('All talents')]]],
+    ['Enemies retuned','Every creature in the Bestiary has updated health, damage and resistances, and equipment no longer asks for a character level.',{},[['#enemies',t('Bestiary')],['#dungeons',t('Dungeons')]]],
+  ];
+  $('home-news').innerHTML=news.map(([heading,text,values,links])=>html`<li><h3>${esc(heading)}</h3><p>${esc(t(text,values))}</p><div class="news-links">${links.map(([href,label])=>html`<a href="${href}">${rawEsc(label)}</a>`).join('')}</div></li>`).join('');
+  $('home-classes').innerHTML=records('classes').map(r=>{const base=stats(r),name=title(r.data.class_id);return html`<article class="class-card"><a class="class-portrait" href="#entry/${encodeURIComponent(r.id)}" aria-label="${esc(r.name)}"><img src="${rawEsc(primary(r))}" alt="" loading="lazy" decoding="async"></a><div class="class-copy"><h3>${esc(name)}</h3><div class="class-traits"><span>${esc(val(base.resource_type))}</span><span>${esc(damageTypeLabel(base.attack_damage_type||''))}</span><span>${esc(displayNumber(base.hp))} ${t('HP')}</span></div>${r.data.class_passive?html`<p>${esc(r.data.class_passive.description)}</p>`:''}<div class="class-actions"><a class="text-link" href="#planner?class=${encodeURIComponent(r.data.class_id+'_center')}">${t('Plan a build')}</a><a class="text-link" href="#entry/${encodeURIComponent(r.id)}">${t('Class reference')}</a></div></div></article>`;}).join('');
+  renderShaft();
+  const groups={Character:['classes','subclasses','skills','talents'],Equipment:['items','uniques','orbs','affixes','pools','crafting'],World:['enemies','dungeons','enemy_skills','scars','mechanics']};
+  const labels={...categories,...chapters};
+  $('home-index').innerHTML=Object.entries(groups).map(([group,keys])=>html`<div class="index-group"><h3>${group}</h3>${keys.map(key=>html`<a href="#${key}">${esc(labels[key][0])}${catalog.counts[key]?html`<small>${displayNumber(catalog.counts[key])}</small>`:''}</a>`).join('')}</div>`).join('');
+}
+// The descent: one viewport-tall floor per dungeon, its painting drifting with
+// scroll and its boss playing the real idle cycle (assets/home, build_home_stills.py).
+function renderShaft(){
+  const dungeons=(catalog.dungeon_sequence||[]).map(id=>byId.get(id)).filter(Boolean);
+  let previousTier=0;
+  const floors=dungeons.map((r,i)=>{
+    const boss=byId.get(r.data.boss_id),tier=r.data.tier_min,number=String(i+1).padStart(2,'0');
+    const range=r.data.tier_max&&r.data.tier_max!==tier?t('Tiers {min}–{max}',{min:roman[tier]||tier,max:roman[r.data.tier_max]||r.data.tier_max}):t('Tier {tier}',{tier:roman[tier]||tier});
+    const seam=tier!==previousTier?html`<li class="stratum-seam"${stratum(tier)} aria-hidden="true"><span>${t('Tier {tier}',{tier:roman[tier]||tier})}</span></li>`:'';previousTier=tier;
+    const sheet=boss&&combatArt(boss);
+    return seam+html`<li class="floor" id="floor-${number}" data-floor="${number}" style="--stratum:var(--t${Math.min(8,Math.max(1,tier||1))});--scene:url('assets/home/floors/${rawEsc(r.id)}.webp')"><div class="floor-scene" aria-hidden="true"><div class="floor-ambient"></div><div class="floor-painting lantern"></div></div><span class="floor-num" aria-hidden="true">${number}</span><div class="floor-copy"><p class="floor-depth">${t('Floor')} −${number} · ${esc(range)}</p><h3>${esc(r.name)}</h3>${boss?html`<p class="floor-boss">${t('Boss')}: <a href="#entry/${encodeURIComponent(boss.id)}">${esc(boss.name)}</a></p>${boss.description?html`<blockquote class="floor-lore">${esc(boss.description)}</blockquote>`:''}`:''}<div class="floor-links"><a class="text-link" href="#entry/${encodeURIComponent(r.id)}">${t('Floor details')} <span aria-hidden="true">→</span></a>${boss?html`<a class="text-link" href="#entry/${encodeURIComponent(boss.id)}">${t('Study the boss')}</a>`:''}</div></div>${sheet?html`<div class="floor-stage" aria-hidden="true"><div class="boss-sprite" style="--frames:${sheet.sprite.idle_frames};--idle:${sheet.sprite.idle_frames/(sheet.sprite.idle_fps||2)}s"><img src="assets/home/bosses/${rawEsc(boss.id)}.webp" alt="" loading="lazy" decoding="async"></div><span class="boss-shadow"></span></div>`:''}</li>`;
+  }).join('');
+  const scars=html`<li class="floor floor-scars" id="floor-scars" data-floor="∞" style="--stratum:var(--lamp);--scene:url('assets/scars/map-0.webp')"><div class="floor-scene" aria-hidden="true"><div class="floor-ambient"></div><div class="floor-painting lantern"></div></div><span class="floor-num" aria-hidden="true">∞</span><div class="floor-copy"><p class="floor-depth">${t('Below the last floor')} · ${t('Endgame')}</p><h3>${esc(chapters.scars[0])}</h3><p class="floor-boss">${t('Below the last throne: 100-stage dungeons that grow harder with every scar.')}</p><div class="floor-links"><a class="text-link" href="#scars">${t('Open the Atlas of Scars')} <span aria-hidden="true">→</span></a></div></div></li>`;
+  $('home-descent').innerHTML=floors+scars;
+  $('depth-gauge').innerHTML=html`<span class="gauge-track" aria-hidden="true"><span class="gauge-fill"></span></span>`+[...$('home-descent').querySelectorAll('.floor')].map(floor=>{const name=floor.querySelector('h3').textContent;return html`<a href="#home" data-scroll="${floor.id}" style="${floor.getAttribute('style').split(';')[0]}" aria-label="${rawEsc(name)}"><b>${floor.dataset.floor}</b><span>${rawEsc(name)}</span></a>`;}).join('');
+  watchShaft();
+}
+let shaftObserver=null;
+function watchShaft(){
+  shaftObserver?.disconnect();
+  const gauge=[...$('depth-gauge').querySelectorAll('a')];
+  shaftObserver=new IntersectionObserver(entries=>entries.forEach(e=>{
+    e.target.classList.toggle('is-live',e.isIntersecting&&!sceneReduced.matches&&!document.hidden);
+    if(e.isIntersecting&&e.intersectionRatio>=.45){gauge.forEach(a=>{const on=a.dataset.scroll===e.target.id;a.classList.toggle('active',on);on?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');});}
+  }),{threshold:[0,.45]});
+  document.querySelectorAll('#home-descent .floor').forEach(n=>shaftObserver.observe(n));
+}
+document.addEventListener('visibilitychange',()=>{if(!catalog)return;if(document.hidden)document.querySelectorAll('.floor.is-live').forEach(n=>n.classList.remove('is-live'));else watchShaft();});
+// In-page jumps never change the hash, which is the router's.
+document.addEventListener('click',event=>{const link=event.target.closest('[data-scroll]');if(!link)return;const target=$(link.dataset.scroll);if(!target)return;event.preventDefault();target.scrollIntoView({behavior:sceneReduced.matches?'auto':'smooth',block:'start'});addEventListener('scrollend',()=>{const want=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;if(Math.abs(target.getBoundingClientRect().top-want)>4)target.scrollIntoView({behavior:'instant',block:'start'});},{once:true});});
+// The lantern: a warm light that follows a fine pointer over the paintings.
+if(matchMedia('(pointer:fine)').matches){let frame=0,x=0,y=0;addEventListener('pointermove',e=>{if($('home').hidden)return;x=e.clientX;y=e.clientY;if(!frame)frame=requestAnimationFrame(()=>{frame=0;document.querySelectorAll('#home .hero-art,#home .floor.is-live .lantern').forEach(n=>{const r=n.getBoundingClientRect();n.style.setProperty('--lx',x-r.left+'px');n.style.setProperty('--ly',y-r.top+'px');});});},{passive:true});}
+// Quick search: '/' or Ctrl/Cmd+K anywhere. Results are ranked by name, then by any matching text.
+const paletteRoutes=()=>[['planner',t('Talent Atlas')],['items',t('Armory')],['enemies',t('Bestiary')],['dungeons',t('Dungeons')],['scars',chapters.scars[0]],['crafting',chapters.crafting[0]],['mechanics',chapters.mechanics[0]],...Object.entries(categories).map(([key,[label]])=>[key,label])];
+let paletteRows=[],paletteIndex=0;
+function paletteSearch(){
+  const q=$('palette-input').value.trim().toLowerCase();
+  const routes=paletteRoutes().filter(([,label],i,all)=>(!q||label.toLowerCase().includes(q))&&all.findIndex(x=>x[1]===label)===i).slice(0,q?3:7).map(([key,label])=>({href:'#'+key,label,meta:t('Section'),image:''}));
+  const scored=q?catalog.records.map(r=>{const name=r.name.toLowerCase(),score=name===q?0:name.startsWith(q)?1:name.includes(q)?2:r.search.includes(q)?3:9;return [score,r];}).filter(([score])=>score<9).sort((x,y)=>x[0]-y[0]||x[1].name.length-y[1].name.length).slice(0,9).map(([,r])=>({href:'#entry/'+encodeURIComponent(r.id),label:r.name,meta:[categories[r.category]?.[0],ultimateLabel(r),r.category==='affixes'?title(r.data.affix_type||'')+(/_2h$/.test(r.id)?' · '+t('Two-handed'):''):'',r.tier?t('Tier {tier}',{tier:roman[r.tier]||r.tier}):''].filter(Boolean).join(' · '),image:primary(r),tier:r.tier})):[];
+  paletteRows=[...scored,...routes];paletteIndex=0;
+  const mark=text=>{const i=q?text.toLowerCase().indexOf(q):-1;return i<0?rawEsc(text):rawEsc(text.slice(0,i))+'<mark>'+rawEsc(text.slice(i,i+q.length))+'</mark>'+rawEsc(text.slice(i+q.length));};
+  $('palette-results').innerHTML=paletteRows.length?paletteRows.map((row,i)=>`<li id="palette-${i}" role="option" aria-selected="${i===0}"${stratum(row.tier)}><a href="${rawEsc(row.href)}" tabindex="-1">${row.image?`<img src="${rawEsc(row.image)}" alt="" loading="lazy">`:'<span class="palette-glyph" aria-hidden="true">§</span>'}<span><strong>${mark(row.label)}</strong><small>${rawEsc(row.meta)}</small></span></a></li>`).join(''):`<li class="palette-empty">${esc('No entries found.')}</li>`;
+  paletteRows.length?$('palette-input').setAttribute('aria-activedescendant','palette-0'):$('palette-input').removeAttribute('aria-activedescendant');
+}
+function paletteMove(step){if(!paletteRows.length)return;paletteIndex=(paletteIndex+step+paletteRows.length)%paletteRows.length;$('palette-results').querySelectorAll('[role=option]').forEach((n,i)=>n.setAttribute('aria-selected',String(i===paletteIndex)));$('palette-'+paletteIndex).scrollIntoView({block:'nearest'});$('palette-input').setAttribute('aria-activedescendant','palette-'+paletteIndex);}
+let paletteReturn=null;
+function openPalette(text=''){if(!catalog||$('palette').open)return;if($('detail').open)$('detail').close();paletteReturn=document.activeElement;$('palette-input').value=text;paletteSearch();$('palette').showModal();$('palette-input').focus();}
+function closePalette(){if($('palette').open)$('palette').close();}
+function setupPalette(){
+  $('palette-input').addEventListener('input',paletteSearch);
+  $('palette-input').addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();paletteMove(e.key==='ArrowDown'?1:-1);}
+    else if(e.key==='Enter'){e.preventDefault();const q=$('palette-input').value.trim();closePalette();location.hash=e.shiftKey&&q?'search?'+new URLSearchParams({q}):paletteRows[paletteIndex]?.href.slice(1)||'search?'+new URLSearchParams({q});}
+  });
+  $('palette-results').addEventListener('click',e=>{if(e.target.closest('a'))closePalette();});
+  $('palette').addEventListener('click',e=>{if(e.target===$('palette'))closePalette();});
+  $('palette').addEventListener('close',()=>{if(paletteReturn?.isConnected&&paletteReturn!==document.body&&!location.hash.startsWith('#entry/'))paletteReturn.focus({preventScroll:true});paletteReturn=null;});
+  document.addEventListener('keydown',e=>{
+    const typing=e.target.closest?.('input,textarea,select,[contenteditable]');
+    if((e.code==='KeyK'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!typing)){e.preventDefault();openPalette();}
+  });
+  // A mouse press on the header field opens the palette; keyboard focus keeps the plain form usable.
+  if(matchMedia('(pointer:fine)').matches)$('global-query').addEventListener('pointerdown',e=>{e.preventDefault();openPalette($('global-query').value);});
+}
+// ARPG-style tooltips for equipment under a fine pointer.
+function setupItemTips(){
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  const tip=$('item-tip');let current='';
+  let size=[0,0];const hide=()=>{tip.hidden=true;current='';};addEventListener('hashchange',hide);document.addEventListener('click',hide,true);
+  const place=e=>{const pad=18,[w,h]=size;let x=e.clientX+pad,y=e.clientY+pad;if(x+w>innerWidth-8)x=e.clientX-w-pad;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);tip.style.transform=`translate(${x}px,${y}px)`;};
+  document.addEventListener('pointermove',e=>{
+    const link=e.target.closest?.('#tier-gallery .card,#cards.category-uniques .card,.reference-card');
+    const id=link?decodeURIComponent((link.getAttribute('href')||'').replace('#entry/','')):'';
+    const r=id&&byId.get(id);
+    if(!r||!['items','uniques'].includes(r.category)||$('palette').open){if(current){tip.hidden=true;current='';}return;}
+    if(current!==id){current=id;const d=r.data,base=Object.entries(stats(r)).filter(([,v])=>typeof v==='number'?v!==0:true);
+      tip.style.setProperty('--stratum',r.tier>=1&&r.tier<=8?`var(--t${r.tier})`:'var(--lamp)');
+      tip.innerHTML=html`<p class="tip-name">${esc(r.name)}</p><p class="tip-type">${esc([r.tier?t('Tier {tier}',{tier:roman[r.tier]||r.tier}):'',d.tier_label?t(d.tier_label):'',title(d.slot||d.item_type||'')].filter(Boolean).join(' · '))}</p>${base.length?html`<ul>${base.map(([k,v])=>html`<li>${esc(statText(k,v,d).join(': '))}</li>`).join('')}</ul>`:''}${Object.keys(d.implicit_bonuses||{}).length?html`<p class="tip-head">${t('Implicit bonuses')}</p><ul class="tip-implicit">${Object.entries(d.implicit_bonuses).map(([k,v])=>html`<li>${esc(statText(k,v,d).join(': '))}</li>`).join('')}</ul>`:''}${r.category==='uniques'&&r.description?html`<p class="tip-unique">${esc(r.description)}</p>`:''}${Object.keys(d.requirements||{}).length?html`<p class="tip-req">${t('Requires')} ${esc(Object.entries(d.requirements).map(([k,v])=>statText(k,v)[0]+' '+displayNumber(v)).join(', '))}</p>`:''}`;
+      tip.hidden=false;size=[tip.offsetWidth,tip.offsetHeight];}
+    place(e);
+  },{passive:true});
+  addEventListener('scroll',()=>{if(current){tip.hidden=true;current='';}},{passive:true});
 }
 // Route shells remain truthful and navigable while the reference payload loads.
 let referencePending=true;
@@ -495,10 +623,11 @@ function pendingShell(){
   $('atlas-stage').dataset.referenceLoading=String(plannerRoute);
   $('atlas-status').dataset.loading='true';$('atlas-status').textContent=t('Loading game reference. Your build controls will be ready shortly.');
   $('atlas-hint').textContent=t(innerWidth<600?'Drag to pan · Pinch or + / − to zoom · Tap a talent':'Drag to explore · Scroll to zoom · Select to inspect');
-  if(categories[key]){$('section-title').textContent=categories[key][0];$('section-kicker').textContent=categories[key][1];}
-  else if(chapters[key]){$('section-title').textContent=chapters[key][0];$('section-kicker').textContent=chapters[key][1];}
+  if(categories[key]){$('section-title').textContent=categories[key][0];$('section-kicker').textContent=note(categories[key][1]);}
+  else if(chapters[key]){$('section-title').textContent=chapters[key][0];$('section-kicker').textContent=note(chapters[key][1]);}
 }
-$('nav-toggle').onclick=()=>{const open=$('main-nav').classList.toggle('is-open');$('nav-toggle').setAttribute('aria-expanded',String(open));};
+function setMenu(open){$('masthead-menu').classList.toggle('is-open',open);$('nav-toggle').setAttribute('aria-expanded',String(open));}
+$('nav-toggle').onclick=()=>setMenu(!$('masthead-menu').classList.contains('is-open'));
 $('global-search').onsubmit=e=>{e.preventDefault();location.hash='search?'+new URLSearchParams({q:$('global-query').value.trim()});};
 window.addEventListener('hashchange',pendingShell);pendingShell();
 function referenceReady(){
@@ -514,12 +643,14 @@ async function init(){
   document.querySelector('.skip').onclick=e=>{e.preventDefault();if(!$('planner').hidden)$('plan-search').focus();else if(!$('home').hidden)document.querySelector('.hero-actions a').focus();else $('content').focus();};
   const response=await fetch('data.json');if(!response.ok)throw Error('Could not load the game library.');catalog=window.NNBI18n.localizeCatalog(await response.json());if(catalog.schema_version!==2)throw Error('The archive data version is not supported.');catalog.records.filter(r=>r.category==='sets').forEach(r=>retiredSetIds.add(r.id));catalog.records=catalog.records.filter(r=>r.category!=='sets');byId=new Map(catalog.records.map(r=>[r.id,r]));catalog.records.forEach(r=>r.search=((r.englishSearch||'')+' '+r.name+' '+r.description+' '+JSON.stringify(r.data)+' '+Object.keys(stats(r)).map(k=>statText(k,0)[0]).join(' ')+' '+r.links.map(l=>byId.get(l.id)?.name||'').join(' ')).toLowerCase());plannerHelp();if(catalog.branding?.studio_logo?.url)[$('studio-logo'),$('home-studio-logo')].forEach(img=>img.src=catalog.branding.studio_logo.url);referenceReady();window.libraryPlanner=setupPlanner(catalog,byId,statText,esc);
   $('total').textContent=t('{count} linked entries',{count:displayNumber(catalog.records.length)});if($('snapshot-label'))$('snapshot-label').remove();const collections={...categories,crafting:chapters.crafting,mechanics:chapters.mechanics,scars:chapters.scars},navigation={Character:['classes','subclasses','skills','talents'],Equipment:['items','uniques','orbs','affixes','pools','crafting'],World:['enemies','dungeons','scars','enemy_skills','mechanics']};$('categories').innerHTML=Object.entries(navigation).map(([group,keys])=>html`<div class="nav-group"><p class="nav-group-title">${group}</p>${keys.map(key=>html`<a href="#${key}" data-category="${key}"><span>${esc(collections[key][0])}</span>${catalog.counts[key]?html`<small>${catalog.counts[key]}</small>`:''}</a>`).join('')}</div>`).join('');$('collection-select').innerHTML=Object.entries(collections).map(([key,[label]])=>html`<option value="${key}">${esc(label)}</option>`).join('')+html('<option value="search">Search results</option>');$('collection-select').onchange=()=>location.hash=$('collection-select').value;
-  $('global-search').onsubmit=e=>{e.preventDefault();location.hash='search?'+new URLSearchParams({q:$('global-query').value.trim()});};$('nav-toggle').onclick=()=>{const open=$('main-nav').classList.toggle('is-open');$('nav-toggle').setAttribute('aria-expanded',String(open));};filtersForCategory();const query=new URLSearchParams(location.search);if([...$('kind').options].some(o=>o.value===query.get('galleryType')))$('kind').value=query.get('galleryType');$('filters').addEventListener('submit',e=>e.preventDefault());['search','tier','kind','skill-category'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{limit=48;renderCards();}));$('filters').addEventListener('reset',()=>setTimeout(()=>{limit=48;renderCards();},0));$('more').onclick=()=>{limit+=48;renderCards();};$('close-detail').onclick=()=>location.hash=detailReturn;$('detail').addEventListener('cancel',e=>{e.preventDefault();$('close-detail').click();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('main-nav').classList.remove('is-open');$('nav-toggle').setAttribute('aria-expanded','false');}});
+  $('global-search').onsubmit=e=>{e.preventDefault();location.hash='search?'+new URLSearchParams({q:$('global-query').value.trim()});};filtersForCategory();const query=new URLSearchParams(location.search);if([...$('kind').options].some(o=>o.value===query.get('galleryType')))$('kind').value=query.get('galleryType');$('filters').addEventListener('submit',e=>e.preventDefault());['search','tier','kind','skill-category'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{limit=48;renderCards();}));$('filters').addEventListener('reset',()=>setTimeout(()=>{limit=48;renderCards();},0));$('more').onclick=()=>{limit+=48;renderCards();};$('close-detail').onclick=()=>location.hash=detailReturn;$('detail').addEventListener('cancel',e=>{e.preventDefault();$('close-detail').click();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
   $('chapter').addEventListener('click',event=>{
     if(activeRoute==='mechanics'&&event.target.closest('a')?.getAttribute('href')===location.hash)scrollToMechanic(location.hash.slice(1));
   });
   // Decoration cannot gate navigation, even if its optional module fails to initialize.
+  document.querySelectorAll('#planner .eyebrow').forEach(n=>n.textContent=note(n.textContent));
+  renderHome();setupPalette();setupItemTips();
   initOrb();
   window.addEventListener('hashchange',route);route();
 }

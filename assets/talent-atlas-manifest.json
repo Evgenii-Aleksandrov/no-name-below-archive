@@ -1,8 +1,8 @@
 {
-  "source": "engine/idle-game-engine/assets/talent_tree/talent_tree_4096.png",
-  "source_sha256": "48778ca50dc747b003922ac4cd3990480f4319dcdf2d5bb596a8cd707a0b0f93",
-  "coordinates_sha256": "1e5f1b1ef88079904fe6baa8f7473ff532663101b95f217c381912f38058707b",
-  "node_count": 744,
+  "source": "engine/idle-game-engine/assets/talent_tree/summons/talent_tree_4096.png",
+  "source_sha256": "68c0e921009a407f16400a488257007be56e2586d413c5664486f62cf6379392",
+  "coordinates_sha256": "8700b9ad2b5578dcf075b25c5879a1cf7266bfa61b52e1f47911dcf70ee2839b",
+  "node_count": 759,
   "coordinate_base": 2048,
   "encoding": {
     "Pillow": "12.2.0",
@@ -15,8 +15,8 @@
       "width": 1024,
       "height": 1024,
       "quality": 84,
-      "bytes": 88572,
-      "sha256": "010fb0e8dcc49da1ab96de9f459c886d94721ce206b4f344f7dfe52a5ee46d6b",
+      "bytes": 97046,
+      "sha256": "e25e663f2c5b27f10d1823b851a355291a99b6d4ed4751d028fd197bb21dab6a",
       "geometry": "entire square bake; no crop, rotation or coordinate change",
       "pixel_identity": "lossy WebP derivative of the verified native image"
     },
@@ -25,8 +25,8 @@
       "width": 4096,
       "height": 4096,
       "quality": 90,
-      "bytes": 3854848,
-      "sha256": "06642d5678d3333bade83ba745f32ef41cbb22182bbfc6d0ff4571ae9a867774",
+      "bytes": 1773560,
+      "sha256": "9202e4a19e629208389043a0f22514baaae0b3a0a9fddc02eb9c053a11245147",
       "geometry": "entire square bake; no crop, rotation or coordinate change",
       "pixel_identity": "lossy WebP derivative of the verified native image"
     }

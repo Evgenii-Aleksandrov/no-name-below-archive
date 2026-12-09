@@ -95,6 +95,8 @@ window.NNBI18n=(()=>{
       try{[ui,content]=await Promise.all([load(locale+'-ui.json'),load(locale+'-content.json')]);}
       catch{locale='en';ui={};content={};unavailable=true;}
     }
+    if(locale==='ru')ui['Game shop']='Магазин игры';
+    if(locale==='zh-CN')ui['Game shop']='游戏商店';
     missing.clear();
     staticDOM();
     if(unavailable){const notice=document.createElement('p');notice.className='locale-notice';notice.setAttribute('role','status');notice.textContent='This language could not load. The archive is available in English.';document.querySelector('.masthead').after(notice);}
