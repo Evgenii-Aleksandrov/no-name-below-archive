@@ -64,7 +64,7 @@ window.NNBI18n=(()=>{
     xp_gain_pct: "Experience Gain",
   };
   const number=n=>new Intl.NumberFormat(locale,{maximumFractionDigits:Math.abs(n)>=10?1:2}).format(n);
-  function t(source,values={}){if(source===undefined||source===null)return '';const translated=ui[source]??content.strings?.[source]??source;if(locale!=='en'&&typeof source==='string'&&translated===source&&/[A-Za-z]{3}/.test(source)&&!/^No Name Below|^NO NAME BELOW$|^ElseGate Studio$/.test(source)&&!/^\S*[_/.#:]+\S*$/.test(source)&&!/^&[A-Za-z]+;$/.test(source)&&!(source.match(/[A-Za-z]+/g)||[]).every(word=>/^[IVX]+$/.test(word)))missing.add(source);return String(translated).replace(/\{([\w]+)\}/g,(match,key)=>Object.hasOwn(values,key)?String(values[key]):match);}
+  function t(source,values={}){if(source===undefined||source===null)return '';const translated=ui[source]??content.strings?.[source]??source;if(locale!=='en'&&typeof source==='string'&&translated===source&&/[A-Za-z]{3}/.test(source)&&!/^No Name Below|^NO NAME BELOW$|^ElseGate Studio$|^Premium$/.test(source)&&!/^\S*[_/.#:]+\S*$/.test(source)&&!/^&[A-Za-z]+;$/.test(source)&&!(source.match(/[A-Za-z]+/g)||[]).every(word=>/^[IVX]+$/.test(word)))missing.add(source);return String(translated).replace(/\{([\w]+)\}/g,(match,key)=>Object.hasOwn(values,key)?String(values[key]):match);}
   function text(source){const core=source.trim();return core?source.replace(core,t(core)):source;}
   function staticDOM(){
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,#site-language')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
@@ -95,8 +95,6 @@ window.NNBI18n=(()=>{
       try{[ui,content]=await Promise.all([load(locale+'-ui.json'),load(locale+'-content.json')]);}
       catch{locale='en';ui={};content={};unavailable=true;}
     }
-    if(locale==='ru')ui['Game shop']='Магазин игры';
-    if(locale==='zh-CN')ui['Game shop']='游戏商店';
     missing.clear();
     staticDOM();
     if(unavailable){const notice=document.createElement('p');notice.className='locale-notice';notice.setAttribute('role','status');notice.textContent='This language could not load. The archive is available in English.';document.querySelector('.masthead').after(notice);}
