@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>No Name Below — шансы сфер</title>
+<link rel="stylesheet" href="odds.css">
+</head>
+<body>
+<header class="mast">
+  <div class="mast-in">
+    <div>
+      <p class="kicker">No Name Below</p>
+      <h1 data-t="title">Шансы сфер</h1>
+    </div>
+    <nav class="langs" aria-label="Language">
+      <button data-lang="ru">RU</button><button data-lang="en">EN</button><button data-lang="zh">中文</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="lead">
+    <p data-t="lead1"></p>
+    <p data-t="lead2"></p>
+  </section>
+
+  <section>
+    <h2 data-t="packs_h"></h2>
+    <p class="note" data-t="packs_note"></p>
+    <div id="packs" class="packs"></div>
+  </section>
+
+  <section>
+    <h2 data-t="orbs_h"></h2>
+    <p class="note" data-t="orbs_note"></p>
+    <div id="orbs" class="orbs"></div>
+    <div class="rules">
+      <h3 data-t="rules_h"></h3>
+      <ul>
+        <li data-t="rule_weight"></li>
+        <li data-t="rule_group"></li>
+        <li data-t="rule_count"></li>
+        <li data-t="rule_values"></li>
+        <li data-t="rule_lock"></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-t="table_h"></h2>
+    <p class="note" data-t="table_note"></p>
+    <div class="pickers">
+      <label><span data-t="pick_slot"></span><select id="slot"></select></label>
+      <label><span data-t="pick_item"></span><select id="item"></select></label>
+      <label><span data-t="pick_source"></span><select id="source"></select></label>
+    </div>
+    <div class="tabs" role="tablist">
+      <button id="tab-m" role="tab" data-t="tab_magic"></button>
+      <button id="tab-r" role="tab" data-t="tab_rare"></button>
+    </div>
+    <div id="summary" class="summary"></div>
+    <div class="scroll">
+      <table id="affixes">
+        <thead><tr>
+          <th data-t="col_affix"></th><th data-t="col_tier"></th><th data-t="col_weight"></th>
+          <th id="col-reroll"></th><th id="col-add"></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" data-t="table_foot"></p>
+  </section>
+</main>
+<footer><p id="foot"></p></footer>
+<script src="odds.js"></script>
+</body>
+</html>
