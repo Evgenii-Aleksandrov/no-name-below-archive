@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a100e">
+  <title>No Name Below — скачать игру</title>
+  <meta name="description" content="No Name Below в App Store, Google Play и RuStore. Сообщество открытого бета-теста в Telegram.">
+  <meta property="og:title" content="No Name Below — скачать игру">
+  <meta property="og:description" content="App Store, Google Play и RuStore. Сообщество открытого бета-теста в Telegram.">
+  <meta property="og:image" content="https://nonamebelow.com/play/icon.png">
+  <meta property="og:url" content="https://nonamebelow.com/play/">
+  <link rel="canonical" href="https://nonamebelow.com/play/">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="play.css">
+  <script src="play.js" defer></script>
+</head>
+<body>
+<main class="play">
+  <img class="logo" src="logo.webp" alt="No Name Below" width="560" height="420">
+  <p class="eyebrow" data-i18n="eyebrow">Открытый бета-тест</p>
+  <h1 data-i18n="title">Спустись в глубину</h1>
+  <p class="lede" data-i18n="lede">Выбери магазин для своего телефона. Игра бесплатная.</p>
+
+  <nav class="stores" aria-label="Магазины" data-i18n-label="stores">
+    <a class="store" id="store-ios" data-store="ios" href="https://apps.apple.com/app/id6817033233">
+      <img src="app-store.png" alt="" width="44" height="44">
+      <span><small data-i18n="iosSmall">iPhone и iPad</small>App Store</span>
+    </a>
+    <a class="store" id="store-rustore" data-store="rustore" href="https://www.rustore.ru/catalog/app/com.elsegate.nonamebelow">
+      <img src="rustore.svg" alt="" width="44" height="44">
+      <span><small data-i18n="androidSmall">Android</small>RuStore</span>
+    </a>
+    <a class="store" id="store-play" data-store="play" href="https://play.google.com/store/apps/details?id=com.elsegate.nonamebelow">
+      <img src="google-play.png" alt="" width="44" height="44">
+      <span><small data-i18n="androidSmall">Android</small>Google Play</span>
+    </a>
+  </nav>
+  <p class="hint" id="android-hint" hidden data-i18n="androidHint">В России оплата в игре удобнее через RuStore.</p>
+
+  <section class="community" aria-labelledby="community-title">
+    <h2 id="community-title" data-i18n="communityTitle">Сообщество</h2>
+    <p data-i18n="communityText">Баги, предложения, билды и помощь новичкам — в группе бета-теста. Новости и патчи — в канале.</p>
+    <div class="community-links">
+      <a class="tg" href="https://t.me/nonamebelow_chat"><img src="telegram.svg" alt="" width="28" height="28"><span data-i18n="group">Группа бета-теста</span></a>
+      <a class="tg" href="https://t.me/nonamebelow"><img src="telegram.svg" alt="" width="28" height="28"><span data-i18n="channel">Канал новостей</span></a>
+    </div>
+  </section>
+
+  <aside class="qr" id="qr" hidden>
+    <img src="qr.svg" alt="" width="148" height="148">
+    <p data-i18n="qr">Наведи камеру телефона, чтобы открыть эту страницу на нём.</p>
+  </aside>
+
+  <footer>
+    <a href="https://nonamebelow.com/" data-i18n="archive">Архив игры</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://shop.nonamebelow.com/" data-i18n="shop">Магазин</a>
+    <p>© ElseGate Studio</p>
+  </footer>
+</main>
+</body>
+</html>
