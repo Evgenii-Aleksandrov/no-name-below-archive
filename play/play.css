@@ -29,6 +29,24 @@ a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .hint{margin:10px 2px 0;font-size:.98rem;line-height:1.3;color:var(--soft)}
 .hint a{color:var(--gold)}
 
+.apk{width:100%;margin-top:12px}
+.apk-or{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:600 .7rem/1 var(--heading);letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.apk-or::before,.apk-or::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line))}
+.apk-or::after{background:linear-gradient(270deg,transparent,var(--line))}
+/* The direct file is a fallback to the stores, so it is quieter than them: outlined gold, no fill. */
+.apk-btn{display:flex;align-items:center;gap:14px;padding:10px 16px;border:1px dashed #d2b57680;border-radius:14px;background:#0a100ecc;color:var(--gold);text-decoration:none;text-align:left;transition:border-color .15s,background .15s}
+.apk-btn svg{flex:none;margin:0 5px}
+.apk-btn b{display:block;font:600 1.1rem/1.1 var(--heading);letter-spacing:.03em;color:var(--text)}
+.apk-btn small{display:block;margin-bottom:3px;font:400 .92rem/1 var(--body);color:var(--muted)}
+.apk-btn:hover,.apk-btn:focus-visible{border-style:solid;border-color:var(--gold);background:#141c17ee}
+.apk-how{margin-top:6px;text-align:left;color:var(--soft);font-size:.98rem;line-height:1.3}
+.apk-how summary{cursor:pointer;width:max-content;margin:0 auto;padding:4px 6px;color:var(--gold);list-style:none;font-size:1rem}
+.apk-how summary::-webkit-details-marker{display:none}
+.apk-how summary::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.apk-how[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+.apk-how ol{margin:6px 0 4px;padding:10px 12px 10px 32px;border:1px solid var(--line);border-radius:12px;background:#0a100edd}
+.apk-how li+li{margin-top:4px}
+.apk-how p{margin:6px 4px 0;font-size:.92rem;color:var(--muted)}
 .community{width:100%;margin-top:22px}
 h2{margin:0 0 10px;font:600 .86rem/1 var(--heading);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
 .community-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -46,4 +64,4 @@ footer a{color:var(--soft)}
   .backdrop{background:radial-gradient(ellipse 60% 70% at 50% 45%,#0a100ecc 0,#0a100e80 60%,#0a100e40 100%),linear-gradient(180deg,#0a100e40 0,#0a100e99 30%,#0a100ee6 55%,var(--bg) 80%),url('media/bg.webp') center top/cover no-repeat}
 }
 @media (max-height:700px){.logo{width:min(46vw,180px)}h1{font-size:1.4rem;margin-bottom:.45em}.community{margin-top:16px}}
-@media (prefers-reduced-motion:reduce){.store{transition:none}.backdrop{animation:none}}
+@media (prefers-reduced-motion:reduce){.store,.apk-btn{transition:none}.backdrop{animation:none}}

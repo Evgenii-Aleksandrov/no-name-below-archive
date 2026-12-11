@@ -13,7 +13,12 @@
   const en = {
     eyebrow: 'Open beta', title: 'Get the game', iosSmall: 'iPhone & iPad', androidSmall: 'Android',
     communityTitle: 'Community on Telegram', group: 'Beta group', channel: 'News',
-    qr: 'Point your phone camera here to open this page on it.', archive: 'Game archive', shop: 'Shop', stores: 'Stores'
+    qr: 'Point your phone camera here to open this page on it.', archive: 'Game archive', shop: 'Shop', stores: 'Stores',
+    apkOr: 'or directly', apkSmall: 'Android file · 1.0.0 · 1.3 GB', apkTitle: 'Download APK', apkHow: 'How to install',
+    apkStep1: 'Download the file, preferably over Wi-Fi; about 4 GB of free space is needed.',
+    apkStep2: 'Open it from the notification or the Downloads folder and tap Install.',
+    apkStep3: 'If Android asks, allow installs from this browser.',
+    apkNote: 'If the game is installed from Google Play, uninstall it first, then sign in to the same account to get your account progress back. Purchases are made in the game. New versions appear here.'
   };
   if (!ru) {
     document.documentElement.lang = 'en';
@@ -39,6 +44,7 @@
     $('pay-hint').hidden = false;
   }
   if (!ios && !android) $('qr').hidden = false;
+  $('apk').hidden = !android;
 
   // Outside Russia an iPhone has one choice, so go straight to the App Store; Russian visitors stay
   // to read how to pay through the site. ?stay=1 keeps the page for sharing and checks.
