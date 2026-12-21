@@ -9,7 +9,7 @@ function setupPlanner(catalog, byId, statText, esc) {
   let pendingShareHash='',opening=false,imageFrame=0,viewWidth=0,viewHeight=0,dpr=1,atlas=null,atlasPromise=null,artwork=null,detailPromise=null,pendingView=null;
   const ART='engine/idle-game-engine/assets/talent_tree/summons/', WEB_ART='assets/';
   const pointers=new Map();let pinch=null,popupOpen=false,pressed=null;
-  const COORDINATE_SHA='8700b9ad2b5578dcf075b25c5879a1cf7266bfa61b52e1f47911dcf70ee2839b';
+  const COORDINATE_SHA='c6787479926c331e750ef088196dee3f0f338eaeaabc7640cd604fdd6b158d11';
   const atlasVersion='?v='+COORDINATE_SHA;
   const ownedFetches=new Set(),events=new AbortController(),ignoredPointers=new Set();
   let active=false,disposed=false,activation=0,coordinatesPromise=null,previewPromise=null,viewIntent={kind:'fit',pending:true};
@@ -46,8 +46,9 @@ function setupPlanner(catalog, byId, statText, esc) {
   function loadCoordinates(){
     if(atlas)return Promise.resolve(atlas);
     if(!coordinatesPromise)coordinatesPromise=ownedBytes(ART+'talent_tree_coords.json'+atlasVersion).then(async bytes=>{
-      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));validateCoordinates(data);
-      const digest=await crypto.subtle.digest('SHA-256',bytes),hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      const source=new TextDecoder('utf-8',{fatal:true}).decode(bytes).replaceAll('\r\n','\n');
+      const data=JSON.parse(source);validateCoordinates(data);
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source)),hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
       if(hash!==COORDINATE_SHA)throw Error('Stale atlas coordinates');
       if(disposed)throw new DOMException('Planner disposed','AbortError');atlas=data;return data;
     }).finally(()=>{coordinatesPromise=null;});

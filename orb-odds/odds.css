@@ -21,7 +21,11 @@ section{padding:28px 0;border-bottom:1px solid var(--line)}
 section:last-child{border-bottom:0}
 .lead p{margin:0 0 10px;color:var(--soft);max-width:860px}
 .note{color:var(--muted);margin:0 0 16px;max-width:860px;font-size:16px}
+.mast-in{flex-wrap:wrap;align-items:center}
+.get-game{display:inline-flex;align-items:center;min-height:44px;margin-left:auto;padding:0 16px;border-radius:6px;background:var(--gold);color:var(--bg);font:600 15px/1 var(--ui);text-decoration:none}
+.get-game:hover,.get-game:focus-visible{background:#f3d99f}
 .langs{display:flex;gap:2px}
+@media(max-width:650px){.mast-in{gap:10px}.mast-in>div{width:100%}.get-game{margin:0;padding:0 10px}.mast-in .langs button{padding:8px;min-height:44px}}
 .langs button,.tabs button{font:600 13px/1 var(--ui);letter-spacing:.08em;color:var(--muted);background:transparent;border:1px solid var(--line2);padding:9px 12px;cursor:pointer}
 .langs button[aria-pressed=true],.tabs button[aria-selected=true]{color:var(--bg);background:var(--gold);border-color:var(--gold)}
 .packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}

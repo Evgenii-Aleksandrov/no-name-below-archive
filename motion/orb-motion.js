@@ -121,7 +121,16 @@
     styles.textContent = state.styles + '\n*,*::before,*::after{animation-play-state:paused!important;transition:none!important;pointer-events:none!important}';
     const body = document.body.cloneNode(false);
     Object.assign(body.style, { position: 'absolute', left: '0', top: -scrollY + 'px',
-      width: document.body.getBoundingClientRect().width + 'px', height: document.body.scrollHeight + 'px', margin: '0' });
+      width: document.body.getBoundingClientRect().width + 'px', height: document.body.scrollHeight + 'px', margin: '0',
+      backgroundColor: getComputedStyle(document.documentElement).backgroundColor });
+    // The page background is a WebGL layer that cloning leaves blank; carry its current frame instead.
+    const frame = window.NNBScene?.capture?.();
+    if (frame) {
+      const backdrop = document.createElement('div');
+      Object.assign(backdrop.style, { position: 'absolute', left: '0', top: scrollY + 'px', width: innerWidth + 'px',
+        height: innerHeight + 'px', background: `url("${frame}") 0 0 / 100% 100% no-repeat`, imageRendering: 'pixelated' });
+      body.append(backdrop);
+    }
     for (const source of sources) {
       const copies = new Map(), clone = snapshotClone(source, copies), rect = source.getBoundingClientRect();
       // Only these existing site elements own scene/sprite animations. A

@@ -5,7 +5,7 @@ const ORBS = ['orb_of_transmutation', 'orb_of_alteration', 'orb_of_augmentation'
 const SLOTS = ['right_hand', 'two_handed', 'left_hand', 'helmet', 'chest', 'gloves', 'legs', 'boots', 'belt', 'necklace', 'ring'];
 const L = {
   ru: {
-    title: 'Шансы сфер',
+    title: 'Шансы сфер', download: 'Скачать игру',
     lead1: 'Эта страница показывает, что и с какой вероятностью дают сферы в офлайн-режиме игры. Наборы сфер, которые продаются за Печати Имени, всегда содержат ровно то, что указано ниже, — случайности в самой покупке нет. Случайность есть, когда сферу применяют к предмету.',
     lead2: 'Все шансы рассчитаны точно по данным и правилам самой игры, а не по выборке бросков.',
     packs_h: 'Наборы сфер', packs_note: 'Состав каждого набора фиксирован. Сферы попадают только в общий тайник офлайн-героев и в лигу не переносятся.',
@@ -17,14 +17,14 @@ const L = {
     rule_values: 'Каждое числовое значение свойства равновероятно в пределах своего диапазона, указанного в таблице. Целые значения (уровни навыков, число снарядов) округляются вниз: каждое целое от нижней границы до значения на единицу меньше верхней выпадает с равным шансом, а верхняя граница — только при точном совпадении, то есть практически никогда.',
     rule_lock: 'Закреплённые перековкой свойства сферы не меняют и не убирают.',
     table_h: 'Свойства и их шансы по предметам',
-    table_note: 'Выберите тип и основу предмета. Для предметов восьмого уровня можно выбрать ступень подземелий Атласа: там действуют свои, более высокие ранги свойств.',
+    table_note: 'Выберите тип и основу предмета. Для основы T8 можно указать ранг предмета из Атласа от T9 до T24. Смотрите ранг в карточке вещи.',
     pick_slot: 'Тип', pick_item: 'Основа предмета', pick_source: 'Где добыт',
     tab_magic: 'Магический предмет', tab_rare: 'Редкий предмет',
     col_affix: 'Свойство', col_tier: 'Ранг', col_weight: 'Вес',
     reroll_m: 'Шанс в переброске: Тоска, Сомнение', reroll_r: 'Шанс в переброске: Желание, Тревога',
     add_m: 'Доля веса: Надежда', add_r: 'Доля веса: Гордость, Честолюбие',
     table_foot: '«Доля веса» — вес свойства, делённый на сумму весов всех свойств этой основы. Сфера надежды, гордости или честолюбия выбирает новое свойство с шансом «вес свойства / сумма весов свойств, которые ещё можно добавить»: свойства групп, уже стоящих на предмете, и свойства заполненной стороны исключаются, поэтому реальный шанс каждого оставшегося свойства выше доли в таблице в одно и то же число раз.',
-    prefixes: 'Префиксы', suffixes: 'Суффиксы', campaign: 'Кампания', atlas: (s, t) => `Атлас, ступень ${s} (ранг ${t})`,
+    prefixes: 'Префиксы', suffixes: 'Суффиксы', campaign: 'Кампания', atlas: (s, t) => `Атлас · ранг T${t}`,
     count: 'Число свойств после переброски', uniques: (p) => `Сфера желания: с шансом ${p} предмет становится уникальным вместо редкого:`,
     none: 'Для этой основы нет свойств такого типа.', foot: (d, v) => `Данные игры: версия контента ${v}, страница собрана ${d}.`,
     seals: 'Печатей', respec: 'Сферы раскаяния',
@@ -44,7 +44,7 @@ const L = {
     },
   },
   en: {
-    title: 'Orb odds',
+    title: 'Orb odds', download: 'Get the game',
     lead1: 'This page shows what orbs do in the offline game and with what probability. Orb packs sold for Name Seals always contain exactly what is listed below: the purchase itself has no randomness. Randomness happens when an orb is used on an item.',
     lead2: 'Every chance is computed exactly from the game’s own data and rules, not from sampled rolls.',
     packs_h: 'Orb packs', packs_note: 'Each pack has fixed contents. The orbs go only to the offline heroes’ shared stash and never reach the league.',
@@ -56,14 +56,14 @@ const L = {
     rule_values: 'Every numeric value is equally likely anywhere in its range shown in the table. Whole-number values (skill levels, projectile count) are rounded down: each whole number from the lower bound to one below the upper bound is equally likely, and the upper bound itself only appears on an exact match, that is, practically never.',
     rule_lock: 'Affixes locked by reforging are never changed or removed by orbs.',
     table_h: 'Affixes and their chances by item',
-    table_note: 'Choose an item type and base. Tier 8 bases can also be viewed for each Atlas stage, where higher affix ranks apply.',
+    table_note: 'Choose an item type and base. For a T8 base, select the Atlas item rank shown on the item, from T9 to T24.',
     pick_slot: 'Type', pick_item: 'Item base', pick_source: 'Found in',
     tab_magic: 'Magic item', tab_rare: 'Rare item',
     col_affix: 'Affix', col_tier: 'Rank', col_weight: 'Weight',
     reroll_m: 'Chance on reroll: Longing, Doubt', reroll_r: 'Chance on reroll: Desire, Anxiety',
     add_m: 'Weight share: Hope', add_r: 'Weight share: Pride, Ambition',
     table_foot: '“Weight share” is the affix weight divided by the total weight of all affixes for this base. An Orb of Hope, Pride or Ambition picks the new affix with chance “affix weight / total weight of the affixes that can still be added”: affixes of groups already on the item and of a full side are excluded, so every remaining affix’s real chance is its table share multiplied by the same factor.',
-    prefixes: 'Prefixes', suffixes: 'Suffixes', campaign: 'Campaign', atlas: (s, t) => `Atlas, stage ${s} (rank ${t})`,
+    prefixes: 'Prefixes', suffixes: 'Suffixes', campaign: 'Campaign', atlas: (s, t) => `Atlas · rank T${t}`,
     count: 'Affix count after a reroll', uniques: (p) => `Orb of Desire: with a ${p} chance the item becomes unique instead of rare:`,
     none: 'No affixes of this kind for this base.', foot: (d, v) => `Game data: content version ${v}, page built ${d}.`,
     seals: 'Seals', respec: 'Orbs of Remorse',
@@ -83,7 +83,7 @@ const L = {
     },
   },
   zh: {
-    title: '宝珠概率',
+    title: '宝珠概率', download: '下载游戏',
     lead1: '本页说明离线模式中各种宝珠的效果及其概率。用名之印购买的宝珠礼包内容固定，与下方列出的完全一致，购买本身没有随机性。随机性只在对物品使用宝珠时出现。',
     lead2: '所有概率均依据游戏本身的数据和规则精确计算，而非抽样统计。',
     packs_h: '宝珠礼包', packs_note: '每个礼包内容固定。宝珠仅存入离线英雄的共享仓库，不会进入联赛。',
@@ -95,14 +95,14 @@ const L = {
     rule_values: '每个数值在表中所示范围内等概率取值。整数值（技能等级、投射物数量）向下取整：从下限到上限减一的每个整数概率相同，上限本身只在恰好取到时出现，实际上几乎不会出现。',
     rule_lock: '经重铸锁定的词缀不会被宝珠改变或移除。',
     table_h: '各物品的词缀及概率',
-    table_note: '请选择物品类型和基底。8 级基底还可按阿特拉斯地城的层级查看，那里适用更高的词缀等级。',
+    table_note: '选择物品类型和基底。对于 T8 基底，可按物品面板所示选择 T9 至 T24 的图鉴物品品阶。',
     pick_slot: '类型', pick_item: '物品基底', pick_source: '来源',
     tab_magic: '魔法物品', tab_rare: '稀有物品',
     col_affix: '词缀', col_tier: '等级', col_weight: '权重',
     reroll_m: '重随概率：思念、疑虑', reroll_r: '重随概率：欲望、焦虑',
     add_m: '权重占比：希望', add_r: '权重占比：骄傲、雄心',
     table_foot: '“权重占比”为该词缀权重除以该基底全部词缀的权重总和。希望、骄傲或雄心宝珠按“词缀权重 / 仍可添加词缀的权重总和”抽取新词缀：物品上已有词缀所在的组以及已满一侧的词缀会被排除，因此其余每个词缀的实际概率是表中占比乘以同一个倍数。',
-    prefixes: '前缀', suffixes: '后缀', campaign: '战役', atlas: (s, t) => `阿特拉斯 第 ${s} 层（等级 ${t}）`,
+    prefixes: '前缀', suffixes: '后缀', campaign: '战役', atlas: (s, t) => `图鉴 · 品阶 T${t}`,
     count: '重随后的词缀数量', uniques: (p) => `欲望宝珠：有 ${p} 的概率使物品变为传奇物品而非稀有物品：`,
     none: '该基底没有此类词缀。', foot: (d, v) => `游戏数据：内容版本 ${v}，页面生成于 ${d}。`,
     seals: '名之印', respec: '悔悟宝珠',
@@ -241,7 +241,7 @@ async function renderTable() {
 
 async function main() {
   state.lang = pickLang();
-  const [data, texts] = await Promise.all([fetch('data/items.json').then((r) => r.json()), fetch('data/texts.json').then((r) => r.json())]);
+  const [data, texts] = await Promise.all([fetch('data/items.json', {cache: 'no-cache'}).then((r) => r.json()), fetch('data/texts.json', {cache: 'no-cache'}).then((r) => r.json())]);
   state.data = data; state.texts = texts;
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     state.lang = b.dataset.lang; localStorage.setItem('orb-odds-lang', state.lang); renderStatic();

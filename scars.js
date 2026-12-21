@@ -100,7 +100,7 @@ function renderScars(host, atlas) {
     '<section class="scar-section scar-workshop" aria-labelledby="scar-forge-heading"><div class="scar-forge-intro">' +
       art(atlas.icons.forge) + '<div><h3 id="scar-forge-heading">Blacksmith</h3>' +
       '<p>Trade three pieces from the run inventory or its auto-salvage queue for one result. Equipped items and the stash are unavailable.</p>' +
-      '<p>One contract per visit. The result is kept when you retreat or finish the run. If you die, the spent inputs stay spent.</p></div></div>' +
+      '<p>One contract per visit. If you die, you keep results made on gear you brought in. Results made from dungeon finds are lost. Spent items are never refunded.</p><p>For Shared Affix, choose the affix on your base first. The forge highlights compatible donors and checks whether the affix can gain a rank.</p></div></div>' +
       '<ol class="scar-contracts" aria-label="' + esc('Blacksmith contracts') + '">' + contracts + '</ol></section>' +
     '<section class="scar-section scar-milestone"><h3>After a milestone</h3><div class="scar-milestone-grid">' +
       '<div>' + art(atlas.icons.statue) + '<h4>Statue</h4><p>' +

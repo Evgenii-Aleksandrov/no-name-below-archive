@@ -91,7 +91,7 @@ window.NNBI18n=(()=>{
   const ready=(async()=>{
     let unavailable=false;
     if(locale!=='en'){
-      const load=async file=>{const response=await fetch('locales/'+file);if(!response.ok)throw Error('Locale resource unavailable: '+file);return response.json();};
+      const load=async file=>{const response=await fetch('locales/'+file,{cache:'no-cache'});if(!response.ok)throw Error('Locale resource unavailable: '+file);return response.json();};
       try{[ui,content]=await Promise.all([load(locale+'-ui.json'),load(locale+'-content.json')]);}
       catch{locale='en';ui={};content={};unavailable=true;}
     }
