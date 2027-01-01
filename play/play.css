@@ -54,8 +54,6 @@ h1 img{display:block;width:clamp(238px,19vw,310px);height:auto;margin:auto;filte
 [data-platform] .stats small{color:#e2dfd5;font-size:14px;line-height:1.2;font-weight:400;margin:0}
 #league strong{display:flex;align-items:center;justify-content:center;gap:6px}
 #league strong:before{content:"";width:7px;height:7px;border-radius:50%;background:#91dea6;box-shadow:0 0 7px #6fdd8b6e}
-#league b{font-weight:700}
-#league small{font:400 12px/1.1 var(--body);margin:0;color:#d5c8b8}
 [data-platform] #league strong{font-size:26px;line-height:1;margin-bottom:3px}
 [data-platform] #league span{font-size:14px;line-height:1.2;font-weight:500}
 @media(max-width:370px){
@@ -86,7 +84,6 @@ h2.print{font-size:32px;text-align:left;transform:skew(-7deg);padding-left:2px}
 .social a,footer a{display:inline-flex;align-items:center;min-height:44px;font-weight:400}
 .community a,footer a{color:var(--gold)}
 #pay-hint{margin-top:10px}
-#asof{color:var(--muted);margin:20px 0;font-size:12px}
 footer{border-top:1px solid var(--line);padding:16px 0 25px;font-size:13px;color:var(--muted)}
 dialog{max-width:100%;max-height:100%;padding:0;border:none;overflow:visible;color:#fff4db;background:transparent;text-align:center}
 dialog::backdrop{background:#030606f5}

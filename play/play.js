@@ -1,31 +1,28 @@
 (() => {
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const langs = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
-  const ru = langs.some(l => /^(ru|be|kk)\b/i.test(l));
-  let preference;
-  try { preference = localStorage.getItem('nnb-archive-language'); } catch {}
-  const lang = ['en','ru','zh-CN'].includes(preference) ? preference :
-    ru ? 'ru' : /^zh\b/i.test(langs[0]) ? 'zh-CN' : 'en';
+  // /play follows the browser's primary language independently of the archive.
+  const primary = (navigator.languages?.[0] || navigator.language || 'en').split(/[-_]/)[0].toLowerCase();
+  const lang = ['ru','be','kk'].includes(primary) ? 'ru' : primary === 'zh' ? 'zh-CN' : 'en';
   const copy = {
-    ru: { region: 'Российские витрины', ratings: ['оценка','оценки','оценок'] },
+    ru: { ratings: ['оценка','оценки','оценок'] },
     en: {
       title: 'Download on iOS and Android', dungeons: 'dungeons', classes: 'subclasses', nodes: 'talents',
       skills: 'skills', items: 'items', affixes: 'affixes',
-      league: 'League online', hour: 'past hour', get: 'Get it on', stores: 'Download for free', scan: 'QR code',
+      league: 'Online in League', getIos: 'Download on the', get: 'Get it on', stores: 'Download for free', scan: 'QR code',
       gallery: 'Gameplay', fight: 'Combat', talents: 'Talent tree', inventory: 'Inventory', dungeon: 'Dungeon',
       chat: 'Player chat', news: 'News', pay: 'For purchases in Russia, visit',
       archive: 'Game archive', shop: 'Shop', close: 'Close', prev: 'Previous', next: 'Next',
-      qr: 'Scan with your phone to open this page.', region: 'Russian storefronts', ratings: ['rating','ratings','ratings']
+      qr: 'Scan with your phone to open this page.', ratings: ['rating','ratings','ratings']
     },
     'zh-CN': {
       title: '下载 iOS 和安卓版本', dungeons: '个地下城', classes: '个进阶职业', nodes: '个天赋',
       skills: '个技能', items: '件装备', affixes: '个词缀',
-      league: '联赛在线', hour: '近一小时', get: '免费下载', stores: '免费下载', scan: '二维码',
+      league: '联赛在线', getIos: '免费下载', get: '免费下载', stores: '免费下载', scan: '二维码',
       gallery: '游戏截图', fight: '战斗', talents: '天赋树', inventory: '背包', dungeon: '地下城',
       chat: '玩家群', news: '新闻', pay: '在俄罗斯，请通过我们的网站购买游戏内商品',
       archive: '游戏图鉴', shop: '商店', close: '关闭', prev: '上一张', next: '下一张',
-      qr: '用手机扫描二维码，在手机上打开此页。', region: '俄罗斯区商店', ratings: ['个评分','个评分','个评分']
+      qr: '用手机扫描二维码，在手机上打开此页。', ratings: ['个评分','个评分','个评分']
     }
   }[lang];
   if (lang !== 'ru') {
@@ -34,7 +31,7 @@
     document.querySelectorAll('[data-t]').forEach(el => el.textContent = copy[el.dataset.t]);
     document.querySelectorAll('[data-label]').forEach(el => el.setAttribute('aria-label', copy[el.dataset.label]));
   }
-  $('pay-hint').hidden = !ru;
+  $('pay-hint').hidden = lang !== 'ru';
   const platform = document.documentElement.dataset.platform;
   $('scan').hidden = Boolean(platform);
 
@@ -47,7 +44,7 @@
   const plurals = new Intl.PluralRules(lang);
   const format = n => n.toLocaleString(lang, {useGrouping: 'always'});
   function render(data) {
-    const dates = [], versions = [];
+    const versions = [];
     for (const store of platform ? [platform] : ['ios','play']) {
       const fresh = data?.[store];
       if (fresh && Date.parse(fresh.checked) >= Date.parse(snapshot[store].checked) &&
@@ -60,7 +57,6 @@
       const plural = plurals.select(item.count);
       score.querySelector('strong').textContent = item.rating.toLocaleString(lang, {minimumFractionDigits: 2, maximumFractionDigits: 2});
       score.querySelector('small').textContent = format(item.count) + ' ' + copy.ratings[plural === 'one' ? 0 : plural === 'few' ? 1 : 2];
-      dates.push(date.toLocaleDateString(lang));
       if (Date.now() - date < 48 * 3600000) versions.push((store === 'ios' ? 'iOS ' : 'Android ') + item.version);
     }
     const count = data?.league?.count;
@@ -69,8 +65,6 @@
     if (current) $('population').textContent = format(count);
     $('league').hidden = !current;
     $('versions').textContent = versions.join('  ·  ');
-    $('asof').textContent = copy.region + ' · ' + (platform || dates[0] === dates[1] ? dates[0] :
-      'App Store ' + dates[0] + ' · Google Play ' + dates[1]);
     document.querySelector('.stats').hidden = false;
   }
   render();

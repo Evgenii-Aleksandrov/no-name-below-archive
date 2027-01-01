@@ -24,8 +24,8 @@
   </script>
   <link rel="preload" as="font" href="media/Oswald.ttf" type="font/ttf" crossorigin>
   <link rel="preload" as="font" href="media/GolosText.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="play.css?v=9">
-  <script src="play.js?v=9" defer></script>
+  <link rel="stylesheet" href="play.css?v=10">
+  <script src="play.js?v=10" defer></script>
 </head>
 <body>
 <main>
@@ -49,14 +49,14 @@
           <div id="ios-score"><strong></strong><span>App Store</span><small></small></div>
           <div id="play-score"><strong></strong><span>Google Play</span><small></small></div>
           <div id="league" hidden>
-            <strong><b id="population"></b> <small data-t="hour">за час</small></strong>
+            <strong id="population"></strong>
             <span data-t="league">Онлайн в Лиге</span>
           </div>
         </div>
         <nav class="stores" data-label="stores" aria-label="Скачать бесплатно">
           <a id="store-ios" data-store="ios" href="https://apps.apple.com/app/id6817033233">
             <img src="app-store.png" alt="" width="36" height="36">
-            <span><small data-t="get">Скачать в</small> App Store</span>
+            <span><small data-t="getIos">Скачать в</small> App Store</span>
           </a>
           <a id="store-play" data-store="play" href="https://play.google.com/store/apps/details?id=com.elsegate.nonamebelow">
             <img src="google-play.png" alt="" width="36" height="36">
@@ -90,7 +90,6 @@
       <a href="https://t.me/nonamebelow" data-t="news">Новости</a>
     </div>
     <p id="pay-hint" hidden><span data-t="pay">Покупки из России доступны на сайте</span> <a href="https://shop.nonamebelow.com/">shop.nonamebelow.com</a></p>
-    <p id="asof"></p>
   </aside>
 </main>
 <footer class="wrap">
